@@ -1,0 +1,6 @@
+target
+.git
+.idea
+.cargo
+.env*
+docker-compose.yml
