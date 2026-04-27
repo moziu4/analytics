@@ -27,7 +27,7 @@ async fn run_consumer(
         
         match event {
             Ok(e) => {
-                if let Err(err) = op.track_event(e).await {
+                if let Err(err) = op.track_event_internal(e).await {
                     error!("Error saving event from NATS ({}): {:?}", subject, err);
                 } else {
                     let _ = msg.ack().await;

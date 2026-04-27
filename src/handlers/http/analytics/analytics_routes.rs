@@ -1,13 +1,23 @@
 use actix_web::{web, HttpResponse, Responder, ResponseError};
 use crate::core::operation::analytics::analytics_op::AnalyticsOperation;
-use crate::core::domain::analytics::analytics_type::{AnalyticsEvent, MetricQuery};
+use crate::core::domain::analytics::analytics_type::{AnalyticsEvent, MetricQuery, TestEvent, IncomingEvent};
 use crate::utils::domains_ids::AgencyID;
 
 pub async fn track_event_handler(
     op: web::Data<AnalyticsOperation>,
-    event: web::Json<AnalyticsEvent>,
+    event: web::Json<IncomingEvent>,
 ) -> impl Responder {
     match op.track_event(event.into_inner()).await {
+        Ok(_) => HttpResponse::Ok().finish(),
+        Err(e) => e.error_response(),
+    }
+}
+
+pub async fn track_test_event_handler(
+    op: web::Data<AnalyticsOperation>,
+    event: web::Json<TestEvent>,
+) -> impl Responder {
+    match op.track_test_event(event.into_inner()).await {
         Ok(_) => HttpResponse::Ok().finish(),
         Err(e) => e.error_response(),
     }
@@ -53,6 +63,7 @@ pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/analytics")
             .route("/events", web::post().to(track_event_handler))
+            .route("/test-event", web::post().to(track_test_event_handler))
             .route("/summary", web::post().to(get_summary_handler))
             .route("/pages", web::post().to(get_page_views_handler))
             .route("/agency/{agency_id}/compare", web::post().to(get_agency_comparison_handler))

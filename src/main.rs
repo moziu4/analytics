@@ -13,7 +13,7 @@ use env_logger::Env;
 
 use analytic::handlers::message::nats_service::connect_nats;
 use analytic::handlers::message::analytics::{
-    user_consumer, catalog_consumer, cart_consumer, order_consumer, payment_consumer, other_consumers
+    user_consumer, catalog_consumer, cart_consumer, order_consumer, payment_consumer, other_consumers, hub_consumer
 };
 
 #[actix_web::main]
@@ -25,7 +25,7 @@ async fn main() -> io::Result<()>
     
     // Iniciar consumidores NATS si el cliente está disponible
     if let Some(nc) = nats_client {
-        let js = async_nats::jetstream::new(nc);
+        let js = async_nats::jetstream::new(nc.clone());
         
         // Asegurar que el stream existe
         let _ = js.get_or_create_stream(async_nats::jetstream::stream::Config {
@@ -44,6 +44,7 @@ async fn main() -> io::Result<()>
         tokio::spawn(payment_consumer::start_payment_consumer(js.clone(), op.clone()));
         tokio::spawn(other_consumers::start_content_consumer(js.clone(), op.clone()));
         tokio::spawn(other_consumers::start_tenant_consumer(js.clone(), op.clone()));
+        tokio::spawn(hub_consumer::start_hub_consumer(nc, op.clone()));
     }
 
 
@@ -64,7 +65,7 @@ async fn main() -> io::Result<()>
             .allowed_headers(vec![header::CONTENT_TYPE, header::AUTHORIZATION])
             .max_age(3600))
             .app_data(web::Data::new(context.clone()))
-            .app_data(context.analytics_op.clone())
+            .app_data(web::Data::from(context.analytics_op.clone()))
             .configure(analytic::handlers::http::analytics::analytics_routes::config)
     }).bind(env::var("HTTP_BIND").unwrap().to_string())?
         .run()

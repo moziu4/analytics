@@ -1,11 +1,12 @@
 use async_trait::async_trait;
-use crate::core::domain::analytics::analytics_type::{AnalyticsEvent, MetricQuery, AggregatedMetric};
+use crate::core::domain::analytics::analytics_type::{AnalyticsEvent, MetricQuery, AggregatedMetric, TestEvent};
 use crate::core::domain::analytics::analytics_error::AnalyticsError;
 use crate::utils::domains_ids::AgencyID;
 
 #[async_trait]
 pub trait AnalyticsRepo {
     async fn save_event(&self, event: AnalyticsEvent) -> Result<(), AnalyticsError>;
+    async fn save_test_event(&self, event: TestEvent) -> Result<(), AnalyticsError>;
     async fn get_events_by_query(&self, query: MetricQuery) -> Result<Vec<AnalyticsEvent>, AnalyticsError>;
     
     // Métricas específicas para dashboards
